@@ -1,0 +1,65 @@
+# seasons.json と rotations.json を GitHub Pages に配信する。
+# - 毎時7分: スプラトゥーン3 / Apex のマップローテを取り直して rotations.json を再生成
+# - data/ か scripts/ の変更を main に push したとき: seasons.json を検証して即デプロイ
+# コミットは作らない（毎時のデプロイでリポジトリ履歴が増えないように、成果物だけを Pages に上げる）。
+name: Publish data
+
+on:
+  schedule:
+    - cron: "7 * * * *"
+  push:
+    branches: [main]
+    paths: ["data/**", "scripts/**", "site/**", ".github/workflows/data.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Test scripts
+        run: node --test scripts/build-rotations.test.mjs
+
+      - name: Validate seasons.json
+        run: node scripts/validate-seasons.mjs data/seasons.json
+
+      - name: Build rotations.json
+        run: node scripts/build-rotations.mjs --out _site/rotations.json
+        env:
+          APEX_API_KEY: ${{ secrets.APEX_API_KEY }}
+          PREVIOUS_URL: ${{ vars.SITE_URL }}/rotations.json
+          CONTACT: ${{ github.server_url }}/${{ github.repository }}
+
+      - name: Copy seasons.json and pages
+        run: |
+          cp data/seasons.json _site/seasons.json
+          cp site/* _site/
+
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

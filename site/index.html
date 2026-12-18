@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title data-ja="RankSeason" data-en="RankSeason">RankSeason</title>
+<link rel="stylesheet" href="style.css">
+<script>
+(function(){var q=new URLSearchParams(location.search).get("lang");var s=null;try{s=localStorage.getItem("lang")}catch(e){}
+var l=q||s||((navigator.language||"ja").toLowerCase().indexOf("ja")===0?"ja":"en");if(l!=="ja")l="en";
+function set(x){document.documentElement.dataset.lang=x;document.documentElement.lang=x;try{localStorage.setItem("lang",x)}catch(e){}
+document.querySelectorAll(".lang button").forEach(function(b){b.setAttribute("aria-pressed",b.dataset.l===x)});
+var t=document.querySelector("title");if(t&&t.dataset[x])t.textContent=t.dataset[x];}
+document.documentElement.dataset.lang=l;
+document.addEventListener("DOMContentLoaded",function(){set(document.documentElement.dataset.lang);
+document.querySelectorAll(".lang button").forEach(function(b){b.addEventListener("click",function(){set(b.dataset.l)})})});})();
+</script>
+</head>
+<body>
+<header><div class="in"><a href="./">RankSeason</a><nav><a href="support.html"><span lang="ja">サポート</span><span lang="en">Support</span></a><a href="privacy.html"><span lang="ja">プライバシーポリシー</span><span lang="en">Privacy Policy</span></a></nav><div class="lang"><button data-l="ja" type="button">日本語</button><button data-l="en" type="button">English</button></div></div></header>
+<main>
+<h1>RankSeason</h1>
+<p lang="ja">対戦ゲームのランクシーズンが終わるまでの残り日数を、ひと目で確認できる iPhone アプリです。終了前のリマインダー、ホーム画面のウィジェット、時間ごとのマップローテーションに対応しています。</p>
+<p lang="en">An iPhone app that shows how many days are left in the ranked seasons of competitive games. It includes reminders before a season ends, Home Screen widgets and timed map rotations.</p>
+<ul>
+<li><a href="support.html"><span lang="ja">サポート・お問い合わせ</span><span lang="en">Support and contact</span></a></li>
+<li><a href="privacy.html"><span lang="ja">プライバシーポリシー</span><span lang="en">Privacy Policy</span></a></li>
+</ul>
+</main>
+<footer><span lang="ja">RankSeason は非公式アプリです。各ゲームの名称は各社の商標で、ゲーム運営会社とは関係ありません。</span><span lang="en">RankSeason is an unofficial app. Game titles are trademarks of their respective owners; this app is not affiliated with or endorsed by them.</span><br>© 2026 Keita Fujimoto</footer>
+</body>
+</html>

@@ -1,0 +1,329 @@
+{
+  "schema_version": 1,
+  "updated_at": "2026-12-17T12:00:00Z",
+  "notice": {
+    "is_active": true,
+    "message": "日程は2026年12月17日時点の公開情報と推定です。「目安」の日程は各ゲームの公式発表をご確認ください。"
+  },
+  "games": [
+    {
+      "id": "valorant",
+      "title": "VALORANT",
+      "short_title": "VALO",
+      "genre": "FPS",
+      "accent_color": "#FF4655",
+      "season_name": "シーズン2026 Act 6",
+      "start_at": "2026-10-13T00:00:00Z",
+      "end_at": "2027-01-05T21:00:00Z",
+      "is_estimated": true,
+      "source_note": "次のAct（2027年最初のAct）は1月5〜6日開始の見込み。Riotは終了日時を事前に公表しないため推定（Strafe、PropelRC ほか）",
+      "map_pool": {
+        "note": "Act 6（10月13日〜）で Bind・Corrode が追加、Ascent・Split が除外（パッチ13.08）",
+        "groups": [
+          {
+            "name": "コンペティティブ",
+            "maps": [
+              "Abyss",
+              "Bind",
+              "Corrode",
+              "Haven",
+              "Lotus",
+              "Summit",
+              "Sunset"
+            ]
+          }
+        ],
+        "tags": {
+          "Bind": "復帰",
+          "Corrode": "復帰"
+        },
+        "removed": [
+          "Ascent",
+          "Split"
+        ]
+      }
+    },
+    {
+      "id": "lol",
+      "title": "League of Legends",
+      "short_title": "LoL",
+      "genre": "MOBA",
+      "accent_color": "#C89B3C",
+      "season_name": "2026 シーズン3",
+      "start_at": "2026-07-29T03:00:00Z",
+      "end_at": "2027-01-06T14:59:00Z",
+      "is_estimated": false,
+      "source_note": "パッチ26.24のノートで、ランク戦は2027年1月6日 23:59（現地サーバー時間）に終了と告知。日本サーバー基準",
+      "map_pool": {
+        "note": "ランク戦（ソロ/デュオ・フレックス）はサモナーズリフトのみ",
+        "groups": [
+          {
+            "name": "ランク",
+            "maps": [
+              "サモナーズリフト"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "rivals",
+      "title": "Marvel Rivals",
+      "short_title": "RIVALS",
+      "genre": "ヒーローシューター",
+      "accent_color": "#D9A400",
+      "season_name": "シーズン11（11.5）",
+      "start_at": "2026-11-13T09:00:00Z",
+      "end_at": "2027-01-08T09:00:00Z",
+      "is_estimated": false,
+      "source_note": "シーズン12の1月8日開始を公式が発表。終了時刻（メンテナンス開始）は過去シーズンの傾向から推定",
+      "map_pool": {
+        "note": "クイックマッチ・ランク共通のマップ（2026年8月時点の一覧。シーズン中に入れ替わる場合あり）",
+        "groups": [
+          {
+            "name": "Convergence",
+            "maps": [
+              "Central Park",
+              "Hall of Djalia",
+              "Heart of Heaven",
+              "Lower Manhattan",
+              "Shin-Shibuya",
+              "Symbiotic Surface"
+            ]
+          },
+          {
+            "name": "Convoy",
+            "maps": [
+              "Arakko",
+              "Museum of Contemplation",
+              "Midtown",
+              "Thebes",
+              "Spider-Islands",
+              "Yggdrasill Path"
+            ]
+          },
+          {
+            "name": "Domination",
+            "maps": [
+              "Krakoa",
+              "Hell's Heaven",
+              "Birnin T'Challa",
+              "Celestial Husk",
+              "Royal Palace"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "apex",
+      "title": "Apex Legends",
+      "short_title": "APEX",
+      "genre": "バトルロイヤル",
+      "accent_color": "#DA292A",
+      "season_name": "シーズン31「Cipher」",
+      "start_at": "2026-11-03T18:00:00Z",
+      "end_at": "2027-02-02T18:00:00Z",
+      "is_estimated": true,
+      "source_note": "EAは終了日未発表（シーズン32は「2027年初頭」）。約3か月の周期から推定。スプリット2の日程も未発表",
+      "map_pool": {
+        "note": "スプリット1のランク・カジュアル共通ローテ。スプリット2で入れ替わる可能性あり",
+        "groups": [
+          {
+            "name": "ランク / カジュアル",
+            "maps": [
+              "ストームポイント",
+              "E-ディストリクト",
+              "ワールズエッジ"
+            ]
+          }
+        ],
+        "themes": {
+          "ストームポイント": "tropical",
+          "ワールズエッジ": "volcanic",
+          "E-ディストリクト": "neon",
+          "オリンパス": "sky",
+          "ブロークンムーン": "lunar",
+          "キングスキャニオン": "canyon"
+        }
+      }
+    },
+    {
+      "id": "overwatch",
+      "title": "Overwatch",
+      "short_title": "OW",
+      "genre": "ヒーローシューター",
+      "accent_color": "#F99E1A",
+      "season_name": "2026 シーズン6",
+      "start_at": "2026-12-08T19:00:00Z",
+      "end_at": "2027-02-09T19:00:00Z",
+      "is_estimated": true,
+      "source_note": "シーズン6は12月8日開始（公式）。終了日は未発表で、約9週間の周期から推定",
+      "map_pool": {
+        "note": "クイックプレイ・ランク共通の31マップ（2026年12月1日時点）。シーズン6で Blizzard World がリワーク",
+        "groups": [
+          {
+            "name": "エスコート",
+            "maps": [
+              "Circuit Royal",
+              "Dorado",
+              "Grímsvötn",
+              "Havana",
+              "Junkertown",
+              "Rialto",
+              "Route 66",
+              "Shambali Monastery",
+              "Watchpoint: Gibraltar"
+            ]
+          },
+          {
+            "name": "ハイブリッド",
+            "maps": [
+              "Blizzard World",
+              "Eichenwalde",
+              "Hollywood",
+              "King's Row",
+              "Midtown",
+              "Neon Junction",
+              "Numbani",
+              "Paraíso"
+            ]
+          },
+          {
+            "name": "コントロール",
+            "maps": [
+              "Antarctic Peninsula",
+              "Busan",
+              "Ilios",
+              "Lijiang Tower",
+              "Nepal",
+              "Oasis",
+              "Samoa"
+            ]
+          },
+          {
+            "name": "プッシュ",
+            "maps": [
+              "Colosseo",
+              "Esperança",
+              "New Queen Street",
+              "Runasapi"
+            ]
+          },
+          {
+            "name": "フラッシュポイント",
+            "maps": [
+              "Aatlis",
+              "New Junk City",
+              "Suravasa"
+            ]
+          }
+        ],
+        "tags": {
+          "Grímsvötn": "新マップ",
+          "Blizzard World": "リワーク"
+        }
+      }
+    },
+    {
+      "id": "splatoon3",
+      "title": "スプラトゥーン3",
+      "short_title": "スプラ3",
+      "genre": "TPS",
+      "accent_color": "#86B300",
+      "season_name": "2026冬 Chill Season",
+      "start_at": "2026-12-01T00:00:00Z",
+      "end_at": "2027-03-01T00:00:00Z",
+      "is_estimated": false,
+      "source_note": "シーズン期間 2026年12月1日 9:00 〜 2027年3月1日 9:00（日本時間）",
+      "map_pool": {
+        "note": "2時間ごとに各モード2ステージが選ばれる（スケジュールはマップローテーションで確認）",
+        "groups": [
+          {
+            "name": "バトルステージ",
+            "maps": [
+              "ユノハナ大渓谷",
+              "ゴンズイ地区",
+              "ヤガラ市場",
+              "マテガイ放水路",
+              "ナンプラー遺跡",
+              "ナメロウ金属",
+              "クサヤ温泉",
+              "タラポートショッピングパーク",
+              "ヒラメが丘団地",
+              "マサバ海峡大橋",
+              "キンメダイ美術館",
+              "マヒマヒリゾート＆スパ",
+              "海女美術大学",
+              "チョウザメ造船",
+              "ザトウマーケット",
+              "スメーシーワールド",
+              "コンブトラック",
+              "マンタマリア号",
+              "タカアシ経済特区",
+              "オヒョウ海運",
+              "バイガイ亭",
+              "ネギトロ炭鉱",
+              "カジキ空港",
+              "リュウグウターミナル",
+              "デカライン高架下"
+            ]
+          }
+        ],
+        "themes": {
+          "ユノハナ大渓谷": "canyon",
+          "ゴンズイ地区": "urban",
+          "ヤガラ市場": "market",
+          "マテガイ放水路": "industrial",
+          "ナンプラー遺跡": "ruins",
+          "ナメロウ金属": "industrial",
+          "クサヤ温泉": "resort",
+          "タラポートショッピングパーク": "market",
+          "ヒラメが丘団地": "urban",
+          "マサバ海峡大橋": "bridge",
+          "キンメダイ美術館": "museum",
+          "マヒマヒリゾート＆スパ": "resort",
+          "海女美術大学": "museum",
+          "チョウザメ造船": "harbor",
+          "ザトウマーケット": "market",
+          "スメーシーワールド": "arena",
+          "コンブトラック": "arena",
+          "マンタマリア号": "harbor",
+          "タカアシ経済特区": "neon",
+          "オヒョウ海運": "harbor",
+          "バイガイ亭": "market",
+          "ネギトロ炭鉱": "industrial",
+          "カジキ空港": "sky",
+          "リュウグウターミナル": "urban",
+          "デカライン高架下": "urban"
+        }
+      }
+    },
+    {
+      "id": "fortnite",
+      "title": "フォートナイト",
+      "short_title": "FN",
+      "genre": "バトルロイヤル",
+      "accent_color": "#9D4DBB",
+      "season_name": "Infinite シーズン1",
+      "start_at": "2026-12-05T19:00:00Z",
+      "end_at": "2027-03-03T07:00:00Z",
+      "is_estimated": true,
+      "source_note": "ゲーム内バトルパスの期限は2027年3月3日。終了時刻は過去の傾向から推定",
+      "map_pool": {
+        "note": "Chapter 8（Infinite シーズン1）の新マップ",
+        "groups": [
+          {
+            "name": "バトルロイヤル",
+            "maps": [
+              "Barrier Bay"
+            ]
+          }
+        ],
+        "tags": {
+          "Barrier Bay": "新マップ"
+        }
+      }
+    }
+  ]
+}

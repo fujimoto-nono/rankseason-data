@@ -1,0 +1,176 @@
+#!/usr/bin/env node
+// rotations.json を生成する（GitHub Actions から1時間ごとに実行）。
+//   node scripts/build-rotations.mjs --out _site/rotations.json
+// 環境変数:
+//   APEX_API_KEY  apexlegendsapi.com の API キー（無ければ Apex は前回分を引き継ぐ）
+//   PREVIOUS_URL  公開中の rotations.json（取得に失敗したゲームを引き継ぐため）
+//   CONTACT       splatoon3.ink に送る User-Agent の連絡先（リポジトリ URL など）
+import { mkdir, writeFile } from 'node:fs/promises';
+import { dirname } from 'node:path';
+import { pathToFileURL } from 'node:url';
+
+const SCHEMA_VERSION = 1;
+const UA = `RankSeason/1.0 (${process.env.CONTACT || 'https://github.com/your-name/rankseason'})`;
+
+// ---------- 共通 ----------
+
+const iso = (ms) => new Date(ms).toISOString().replace(/\.\d{3}Z$/, 'Z');
+
+async function fetchJSON(url, { timeoutMs = 15000 } = {}) {
+  const res = await fetch(url, {
+    headers: { 'User-Agent': UA, Accept: 'application/json' },
+    signal: AbortSignal.timeout(timeoutMs),
+  });
+  if (!res.ok) throw new Error(`${url} -> HTTP ${res.status}`);
+  return res.json();
+}
+
+/** 終わった枠を落とし、開始順に並べる */
+export function pruneSlots(slots, nowMs) {
+  return slots
+    .filter((s) => Date.parse(s.end_at) > nowMs && s.maps.length > 0)
+    .sort((a, b) => Date.parse(a.start_at) - Date.parse(b.start_at));
+}
+
+// ---------- スプラトゥーン3（splatoon3.ink） ----------
+
+/**
+ * schedules.json と locale/ja-JP.json から各モードの枠を作る。
+ * フェス中など設定が null の枠は飛ばす。
+ */
+export function buildSplatoon(schedules, locale, nowMs) {
+  const stage = (s) => locale?.stages?.[s.id]?.name ?? s.name;
+  const rule = (r) => locale?.rules?.[r.id]?.name ?? r.name;
+  const slot = (node, setting) =>
+    setting && {
+      start_at: iso(Date.parse(node.startTime)),
+      end_at: iso(Date.parse(node.endTime)),
+      rule: rule(setting.vsRule),
+      maps: (setting.vsStages ?? []).map(stage),
+    };
+  const d = schedules?.data ?? {};
+  const bankara = (mode) =>
+    (d.bankaraSchedules?.nodes ?? []).map((n) =>
+      slot(n, (n.bankaraMatchSettings ?? []).find((x) => x.bankaraMode === mode)),
+    );
+  const modes = [
+    { id: 'x', name: 'Xマッチ', slots: (d.xSchedules?.nodes ?? []).map((n) => slot(n, n.xMatchSetting)) },
+    { id: 'bankara_challenge', name: 'バンカラ（チャレンジ）', slots: bankara('CHALLENGE') },
+    { id: 'bankara_open', name: 'バンカラ（オープン）', slots: bankara('OPEN') },
+    { id: 'regular', name: 'レギュラー', slots: (d.regularSchedules?.nodes ?? []).map((n) => slot(n, n.regularMatchSetting)) },
+  ]
+    .map((m) => ({ ...m, slots: pruneSlots(m.slots.filter(Boolean), nowMs) }))
+    .filter((m) => m.slots.length > 0);
+  return { game_id: 'splatoon3', source: 'splatoon3.ink', modes };
+}
+
+// ---------- Apex Legends（apexlegendsapi.com） ----------
+
+const APEX_MAPS_JA = {
+  "World's Edge": 'ワールズエッジ',
+  'Storm Point': 'ストームポイント',
+  'E-District': 'E-ディストリクト',
+  Olympus: 'オリンパス',
+  "Kings Canyon": 'キングスキャニオン',
+  'Broken Moon': 'ブロークンムーン',
+};
+const apexName = (name) => APEX_MAPS_JA[name] ?? name;
+
+/** maprotation?version=2 の current / next を枠に変換（ランクを先頭に） */
+export function buildApex(api, nowMs) {
+  const toSlot = (o) =>
+    o && Number.isFinite(o.start) && Number.isFinite(o.end) && o.map
+      ? { start_at: iso(o.start * 1000), end_at: iso(o.end * 1000), maps: [apexName(o.map)] }
+      : null;
+  const mode = (id, name, block) => ({
+    id,
+    name,
+    slots: pruneSlots([toSlot(block?.current), toSlot(block?.next)].filter(Boolean), nowMs),
+  });
+  const modes = [mode('ranked', 'ランク', api?.ranked), mode('battle_royale', 'カジュアル', api?.battle_royale)]
+    .filter((m) => m.slots.length > 0);
+  return { game_id: 'apex', source: 'apexlegendsstatus.com', modes };
+}
+
+// ---------- 検証・結合 ----------
+
+export function validate(payload) {
+  const errors = [];
+  if (payload.schema_version !== SCHEMA_VERSION) errors.push('schema_version');
+  if (!Array.isArray(payload.games) || payload.games.length === 0) errors.push('games が空');
+  for (const g of payload.games ?? []) {
+    if (!g.game_id) errors.push('game_id なし');
+    for (const m of g.modes ?? []) {
+      for (const s of m.slots ?? []) {
+        const a = Date.parse(s.start_at), b = Date.parse(s.end_at);
+        if (!(a < b)) errors.push(`${g.game_id}/${m.id}: 時刻が不正 ${s.start_at}`);
+        if (!Array.isArray(s.maps) || s.maps.length === 0) errors.push(`${g.game_id}/${m.id}: maps が空`);
+      }
+    }
+  }
+  return errors;
+}
+
+/** 新しく取れたゲームを優先し、取れなかったゲームは前回分（終了枠を除く）を残す */
+export function merge(fresh, previous, nowMs) {
+  const byId = new Map();
+  for (const g of previous?.games ?? []) {
+    const modes = (g.modes ?? [])
+      .map((m) => ({ ...m, slots: pruneSlots(m.slots ?? [], nowMs) }))
+      .filter((m) => m.slots.length > 0);
+    if (modes.length) byId.set(g.game_id, { ...g, modes });
+  }
+  for (const g of fresh) if (g.modes.length) byId.set(g.game_id, g);
+  return [...byId.values()];
+}
+
+// ---------- 実行 ----------
+
+async function main() {
+  const out = process.argv[process.argv.indexOf('--out') + 1] || '_site/rotations.json';
+  const now = Date.now();
+  const fresh = [];
+
+  try {
+    const [schedules, locale] = await Promise.all([
+      fetchJSON('https://splatoon3.ink/data/schedules.json'),
+      fetchJSON('https://splatoon3.ink/data/locale/ja-JP.json').catch(() => null),
+    ]);
+    fresh.push(buildSplatoon(schedules, locale, now));
+  } catch (e) {
+    console.warn('splatoon3:', e.message);
+  }
+
+  if (process.env.APEX_API_KEY) {
+    try {
+      const url = `https://api.mozambiquehe.re/maprotation?version=2&auth=${encodeURIComponent(process.env.APEX_API_KEY)}`;
+      fresh.push(buildApex(await fetchJSON(url), now));
+    } catch (e) {
+      console.warn('apex:', e.message.replace(process.env.APEX_API_KEY, '***'));
+    }
+  } else {
+    console.warn('apex: APEX_API_KEY が未設定のためスキップ');
+  }
+
+  let previous = null;
+  if (process.env.PREVIOUS_URL) {
+    previous = await fetchJSON(process.env.PREVIOUS_URL).catch(() => null);
+  }
+
+  const payload = { schema_version: SCHEMA_VERSION, generated_at: iso(now), games: merge(fresh, previous, now) };
+  const errors = validate(payload);
+  if (errors.length) {
+    console.error('rotations.json の検証に失敗:\n' + errors.join('\n'));
+    process.exit(1);
+  }
+  await mkdir(dirname(out), { recursive: true });
+  await writeFile(out, JSON.stringify(payload, null, 2) + '\n');
+  console.log(`wrote ${out}: ${payload.games.map((g) => `${g.game_id}(${g.modes.length})`).join(', ')}`);
+}
+
+if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+  main().catch((e) => {
+    console.error(e);
+    process.exit(1);
+  });
+}
