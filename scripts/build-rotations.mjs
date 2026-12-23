@@ -21,7 +21,10 @@ async function fetchJSON(url, { timeoutMs = 15000, headers = {} } = {}) {
     headers: { 'User-Agent': UA, Accept: 'application/json', ...headers },
     signal: AbortSignal.timeout(timeoutMs),
   });
-  if (!res.ok) throw new Error(`${url} -> HTTP ${res.status}`);
+  if (!res.ok) {
+    const body = (await res.text().catch(() => '')).replace(/\s+/g, ' ').slice(0, 200);
+    throw new Error(`${url} -> HTTP ${res.status} ${body}`);
+  }
   return res.json();
 }
 
