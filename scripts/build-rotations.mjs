@@ -16,9 +16,9 @@ const UA = `RankSeason/1.0 (${process.env.CONTACT || 'https://github.com/your-na
 
 const iso = (ms) => new Date(ms).toISOString().replace(/\.\d{3}Z$/, 'Z');
 
-async function fetchJSON(url, { timeoutMs = 15000 } = {}) {
+async function fetchJSON(url, { timeoutMs = 15000, headers = {} } = {}) {
   const res = await fetch(url, {
-    headers: { 'User-Agent': UA, Accept: 'application/json' },
+    headers: { 'User-Agent': UA, Accept: 'application/json', ...headers },
     signal: AbortSignal.timeout(timeoutMs),
   });
   if (!res.ok) throw new Error(`${url} -> HTTP ${res.status}`);
@@ -143,10 +143,12 @@ async function main() {
 
   if (process.env.APEX_API_KEY) {
     try {
-      const url = `https://api.mozambiquehe.re/maprotation?version=2&auth=${encodeURIComponent(process.env.APEX_API_KEY)}`;
-      fresh.push(buildApex(await fetchJSON(url), now));
+      const url = 'https://api.apexlegendsstatus.com/maprotation?version=2';
+      const data = await fetchJSON(url, { headers: { Authorization: process.env.APEX_API_KEY.trim() } });
+      if (data && data.Error) throw new Error(`${url} -> ${data.Error}`);
+      fresh.push(buildApex(data, now));
     } catch (e) {
-      console.warn('apex:', e.message.replace(process.env.APEX_API_KEY, '***'));
+      console.warn('apex:', e.message.replaceAll(process.env.APEX_API_KEY, '***'));
     }
   } else {
     console.warn('apex: APEX_API_KEY が未設定のためスキップ');
