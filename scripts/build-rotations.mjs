@@ -147,7 +147,7 @@ async function main() {
   if (process.env.APEX_API_KEY) {
     try {
       const url = 'https://api.apexlegendsstatus.com/maprotation?version=2';
-      const data = await fetchJSON(url, { headers: { Authorization: process.env.APEX_API_KEY.trim() } });
+      const data = await fetchJSON(url, { headers: { Authorization: process.env.APEX_API_KEY.trim(), 'User-Agent': 'Mozilla/5.0 (compatible; RankSeason/1.0)', Accept: '*/*' } });
       if (data && data.Error) throw new Error(`${url} -> ${data.Error}`);
       fresh.push(buildApex(data, now));
     } catch (e) {
