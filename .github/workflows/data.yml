@@ -42,6 +42,7 @@ jobs:
         env:
           APEX_API_KEY: ${{ secrets.APEX_API_KEY }}
           PREVIOUS_URL: ${{ vars.SITE_URL }}/rotations.json
+          HISTORY_URL: ${{ vars.SITE_URL }}/apex-history.json
           CONTACT: ${{ github.server_url }}/${{ github.repository }}
 
       - name: Copy seasons.json and pages
