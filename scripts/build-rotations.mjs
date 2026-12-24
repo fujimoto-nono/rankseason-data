@@ -4,9 +4,10 @@
 // 環境変数:
 //   APEX_API_KEY  apexlegendsapi.com の API キー（無ければ Apex は前回分を引き継ぐ）
 //   PREVIOUS_URL  公開中の rotations.json（取得に失敗したゲームを引き継ぐため）
+//   HISTORY_URL   公開中の apex-history.json（Apex の先読み用の観測履歴）
 //   CONTACT       splatoon3.ink に送る User-Agent の連絡先（リポジトリ URL など）
 import { mkdir, writeFile } from 'node:fs/promises';
-import { dirname } from 'node:path';
+import { dirname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 const SCHEMA_VERSION = 1;
@@ -95,6 +96,91 @@ export function buildApex(api, nowMs) {
   return { game_id: 'apex', source: 'apexlegendsstatus.com', modes };
 }
 
+// ---------- Apex の先読み（観測履歴の周期から最大24時間先を予測） ----------
+// API は current / next しか返さないので、毎時の観測を apex-history.json に貯め、
+// 「マップと長さの並び」が繰り返している周期を見つけたら、その続きを予測枠として足す。
+// 周期が2回分そろって確認できるまでは予測を出さない（シーズンやスプリットの切り替えで自動的に学び直す）。
+
+const TOL = 60 * 1000;
+const HISTORY_DAYS = 10;
+export const PREDICT_HORIZON_MS = 24 * 3600 * 1000;
+
+/** 履歴（mode id → 実測の枠）に今回の実測枠を足す。予測枠は入れない */
+export function updateHistory(history, apexGame, nowMs) {
+  const out = {};
+  const keepAfter = nowMs - HISTORY_DAYS * 24 * 3600 * 1000;
+  const ids = new Set([...Object.keys(history?.modes ?? {}), ...(apexGame?.modes ?? []).map((m) => m.id)]);
+  for (const id of ids) {
+    const byStart = new Map();
+    for (const s of history?.modes?.[id] ?? []) byStart.set(s.start_at, s);
+    const fresh = apexGame?.modes?.find((m) => m.id === id);
+    for (const s of fresh?.slots ?? []) {
+      if (s.predicted) continue;
+      byStart.set(s.start_at, { start_at: s.start_at, end_at: s.end_at, maps: s.maps });
+    }
+    const list = [...byStart.values()]
+      .filter((s) => Date.parse(s.end_at) > keepAfter)
+      .sort((a, b) => Date.parse(a.start_at) - Date.parse(b.start_at));
+    if (list.length) out[id] = list;
+  }
+  return { schema_version: 1, modes: out };
+}
+
+const same = (a, b) =>
+  a.maps.join('/') === b.maps.join('/') &&
+  Math.abs((Date.parse(a.end_at) - Date.parse(a.start_at)) - (Date.parse(b.end_at) - Date.parse(b.start_at))) <= TOL;
+
+/** 末尾から途切れなく続く枠の列 */
+function tailChain(slots) {
+  const chain = [];
+  for (let i = slots.length - 1; i >= 0; i--) {
+    if (chain.length && Math.abs(Date.parse(slots[i].end_at) - Date.parse(chain[0].start_at)) > TOL) break;
+    chain.unshift(slots[i]);
+  }
+  return chain;
+}
+
+/** 末尾が周期 k で2周以上くり返している最小の k（無ければ null） */
+export function findCycle(slots) {
+  const c = tailChain(slots);
+  const n = c.length;
+  for (let k = 1; 2 * k <= n; k++) {
+    let ok = true;
+    for (let i = n - k; i < n && ok; i++) if (!same(c[i], c[i - k])) ok = false;
+    if (ok && n >= 3) return { k, chain: c };
+  }
+  return null;
+}
+
+/** 実測の続きに、周期から最大 horizon 先までの予測枠を足す */
+export function predictSlots(historySlots, nowMs, horizonMs = PREDICT_HORIZON_MS) {
+  const cyc = findCycle(historySlots);
+  if (!cyc) return [];
+  const { k, chain } = cyc;
+  const n = chain.length;
+  const out = [];
+  let t = Date.parse(chain[n - 1].end_at);
+  for (let j = 0; t < nowMs + horizonMs && j < 500; j++) {
+    const src = chain[n - k + (j % k)];
+    const dur = Date.parse(src.end_at) - Date.parse(src.start_at);
+    out.push({ start_at: iso(t), end_at: iso(t + dur), maps: src.maps, rule: '予測', predicted: true });
+    t += dur;
+  }
+  return out;
+}
+
+/** Apex の各モードに予測枠を足す（実測が無いモードは触らない） */
+export function addApexPredictions(apexGame, history, nowMs) {
+  if (!apexGame) return apexGame;
+  const modes = apexGame.modes.map((m) => {
+    const real = m.slots.filter((s) => !s.predicted);
+    const lastEnd = Math.max(...real.map((s) => Date.parse(s.end_at)));
+    const extra = predictSlots(history?.modes?.[m.id] ?? [], nowMs).filter((s) => Date.parse(s.start_at) >= lastEnd - TOL);
+    return { ...m, slots: [...real, ...extra] };
+  });
+  return { ...apexGame, modes };
+}
+
 // ---------- 検証・結合 ----------
 
 export function validate(payload) {
@@ -162,7 +248,16 @@ async function main() {
     previous = await fetchJSON(process.env.PREVIOUS_URL).catch(() => null);
   }
 
-  const payload = { schema_version: SCHEMA_VERSION, generated_at: iso(now), games: merge(fresh, previous, now) };
+  let games = merge(fresh, previous, now);
+
+  // Apex の先読み: 履歴を更新し、周期が分かっていれば予測枠を足す
+  let history = null;
+  if (process.env.HISTORY_URL) history = await fetchJSON(process.env.HISTORY_URL).catch(() => null);
+  const freshApex = fresh.find((g) => g.game_id === 'apex');
+  history = updateHistory(history, freshApex, now);
+  games = games.map((g) => (g.game_id === 'apex' ? addApexPredictions(g, history, now) : g));
+
+  const payload = { schema_version: SCHEMA_VERSION, generated_at: iso(now), games };
   const errors = validate(payload);
   if (errors.length) {
     console.error('rotations.json の検証に失敗:\n' + errors.join('\n'));
@@ -170,6 +265,11 @@ async function main() {
   }
   await mkdir(dirname(out), { recursive: true });
   await writeFile(out, JSON.stringify(payload, null, 2) + '\n');
+  await writeFile(join(dirname(out), 'apex-history.json'), JSON.stringify(history) + '\n');
+  for (const m of games.find((g) => g.game_id === 'apex')?.modes ?? []) {
+    const p = m.slots.filter((x) => x.predicted).length;
+    console.log(`apex/${m.id}: 履歴 ${history.modes[m.id]?.length ?? 0} 枠、予測 ${p} 枠`);
+  }
   console.log(`wrote ${out}: ${payload.games.map((g) => `${g.game_id}(${g.modes.length})`).join(', ')}`);
 }
 
